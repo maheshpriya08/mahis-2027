@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { formatISTTime } from "@/lib/datetime";
+import { formatISTTime, getTodayIST } from "@/lib/datetime";
+import {
+  formatActivitySummaryBody,
+  getDueActivityCheckinSlot,
+} from "@/lib/push/checkin";
 import {
   createServiceRoleClient,
   getWebPushEnv,
@@ -139,6 +143,98 @@ export async function GET(request: Request) {
       );
       notificationsSent += res.sent;
     }
+  }
+
+  // 3. Scheduled Daily Activity Status Check-Ins (IST)
+  const nowDate = new Date(nowMs);
+  const todayIST = getTodayIST(nowDate);
+  const { data: checkinProfiles } = await admin
+    .from("profiles")
+    .select(
+      "user_id,name,activity_checkin_enabled,activity_checkin_interval_hours,activity_checkin_start_time,activity_checkin_end_time,last_activity_checkin_slot"
+    )
+    .eq("activity_checkin_enabled", true);
+
+  for (const prof of checkinProfiles || []) {
+    const dueSlot = getDueActivityCheckinSlot(
+      nowDate,
+      prof.activity_checkin_start_time || "05:30:00",
+      prof.activity_checkin_end_time || "22:30:00",
+      Number(prof.activity_checkin_interval_hours) || 3
+    );
+
+    if (!dueSlot || prof.last_activity_checkin_slot === dueSlot) {
+      continue;
+    }
+
+    const subs = await getUserSubs(prof.user_id);
+    if (subs.length === 0) {
+      continue;
+    }
+
+    // Atomically claim this IST check-in slot so it never double-fires
+    const { data: claimedProfile } = await admin
+      .from("profiles")
+      .update({ last_activity_checkin_slot: dueSlot })
+      .eq("user_id", prof.user_id)
+      .neq("last_activity_checkin_slot", dueSlot)
+      .select("user_id");
+
+    if (!claimedProfile || claimedProfile.length === 0) {
+      continue;
+    }
+
+    const [tasksRes, habitsRes, habitLogsRes, healthRes] = await Promise.all([
+      admin
+        .from("tasks")
+        .select("status")
+        .eq("user_id", prof.user_id)
+        .or(`scheduled_date.eq.${todayIST},due_date.eq.${todayIST}`),
+      admin
+        .from("habits")
+        .select("id")
+        .eq("user_id", prof.user_id)
+        .eq("is_archived", false),
+      admin
+        .from("habit_logs")
+        .select("habit_id")
+        .eq("user_id", prof.user_id)
+        .eq("log_date", todayIST)
+        .eq("completed", true),
+      admin
+        .from("health_logs")
+        .select("steps,water_ml")
+        .eq("user_id", prof.user_id)
+        .eq("log_date", todayIST)
+        .maybeSingle(),
+    ]);
+
+    const dayTasks = tasksRes.data || [];
+    const tasksTotal = dayTasks.length;
+    const tasksDone = dayTasks.filter((t) => t.status === "completed").length;
+    const habitsTotal = (habitsRes.data || []).length;
+    const habitsDone = new Set((habitLogsRes.data || []).map((l) => l.habit_id)).size;
+
+    const body = formatActivitySummaryBody({
+      tasksDone,
+      tasksTotal,
+      habitsDone,
+      habitsTotal,
+      steps: healthRes.data?.steps,
+      waterMl: healthRes.data?.water_ml,
+    });
+
+    const res = await sendPushToSubscriptions(
+      subs,
+      {
+        title: `Activity Check-In (${prof.name || "Mahi"})`,
+        body,
+        url: "/",
+        tag: `activity-checkin-${dueSlot}`,
+      },
+      cleanupExpired
+    );
+    notificationsSent += res.sent;
   }
 
   return NextResponse.json({

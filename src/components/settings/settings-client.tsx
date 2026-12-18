@@ -20,7 +20,8 @@ import { usePwa } from "@/components/providers/pwa-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
+import { formatMinutes12h, getActivityCheckinSlotsMinutes } from "@/lib/push/checkin";
 import type { Profile } from "@/types/database";
 
 export function SettingsClient({
@@ -57,6 +58,20 @@ export function SettingsClient({
   const [plannerName, setPlannerName] = useState(profile.planner_name);
   const [saving, setSaving] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+
+  const [checkinEnabled, setCheckinEnabled] = useState(
+    profile.activity_checkin_enabled ?? true
+  );
+  const [checkinInterval, setCheckinInterval] = useState(
+    profile.activity_checkin_interval_hours ?? 3
+  );
+  const [checkinStart, setCheckinStart] = useState(
+    (profile.activity_checkin_start_time || "05:30:00").slice(0, 5)
+  );
+  const [checkinEnd, setCheckinEnd] = useState(
+    (profile.activity_checkin_end_time || "22:30:00").slice(0, 5)
+  );
+  const [savingCheckin, setSavingCheckin] = useState(false);
 
   useEffect(() => {
     if (searchParams.get("drive_connected") === "1") {
@@ -330,6 +345,113 @@ export function SettingsClient({
               and you can re-enable OS alerts in iOS Settings &rarr; Notifications.
             </p>
           ) : null}
+
+          <div className="border-t border-border pt-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-text">
+                  Daily Activity Status Check-In (IST)
+                </p>
+                <p className="text-xs text-text-muted">
+                  Automatic lock-screen summary of today&apos;s tasks, habits, steps &amp; water.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-medium text-text">
+                <input
+                  type="checkbox"
+                  checked={checkinEnabled}
+                  onChange={(e) => setCheckinEnabled(e.target.checked)}
+                  className="rounded border-border-strong accent-rose"
+                />
+                {checkinEnabled ? "Enabled" : "Paused"}
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="ci-start">Start Time (IST)</Label>
+                <Input
+                  id="ci-start"
+                  type="time"
+                  value={checkinStart}
+                  onChange={(e) => setCheckinStart(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="ci-end">End Time (IST)</Label>
+                <Input
+                  id="ci-end"
+                  type="time"
+                  value={checkinEnd}
+                  onChange={(e) => setCheckinEnd(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="ci-interval">Frequency</Label>
+                <Select
+                  id="ci-interval"
+                  value={checkinInterval}
+                  onChange={(e) => setCheckinInterval(Number(e.target.value))}
+                >
+                  <option value={1}>Every 1 hour</option>
+                  <option value={2}>Every 2 hours</option>
+                  <option value={3}>Every 3 hours</option>
+                  <option value={4}>Every 4 hours</option>
+                  <option value={6}>Every 6 hours</option>
+                </Select>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-text-subtle">
+              Scheduled IST alerts:{" "}
+              {getActivityCheckinSlotsMinutes(
+                checkinStart,
+                checkinEnd,
+                checkinInterval
+              )
+                .map(formatMinutes12h)
+                .join(", ") || "Invalid range (end must be after start)"}
+            </p>
+
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={savingCheckin}
+                onClick={async () => {
+                  const supabase = createClient();
+                  if (!supabase) return;
+                  setSavingCheckin(true);
+                  const { error } = await supabase
+                    .from("profiles")
+                    .update({
+                      activity_checkin_enabled: checkinEnabled,
+                      activity_checkin_interval_hours: checkinInterval,
+                      activity_checkin_start_time: `${checkinStart}:00`,
+                      activity_checkin_end_time: `${checkinEnd}:00`,
+                    })
+                    .eq("user_id", profile.user_id);
+                  setSavingCheckin(false);
+                  if (error) {
+                    notify({
+                      title: "Could not save check-in schedule",
+                      description: error.message,
+                      type: "error",
+                    });
+                  } else {
+                    notify({
+                      title: "Activity check-in schedule saved",
+                      type: "success",
+                    });
+                    router.refresh();
+                  }
+                }}
+              >
+                <Save className="h-3.5 w-3.5" />
+                {savingCheckin ? "Saving..." : "Save Check-In Schedule"}
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

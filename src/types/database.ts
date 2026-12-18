@@ -19,6 +19,11 @@ export interface Profile {
   planner_name: string;
   theme_preference: ThemePreference;
   onboarding_completed: boolean;
+  activity_checkin_enabled: boolean;
+  activity_checkin_interval_hours: number;
+  activity_checkin_start_time: string;
+  activity_checkin_end_time: string;
+  last_activity_checkin_slot: string;
   created_at: string;
   updated_at: string;
 }
