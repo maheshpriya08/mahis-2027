@@ -33,6 +33,7 @@ export function QuickAddModal({
   const [taskDesc, setTaskDesc] = useState("");
   const [taskDate, setTaskDate] = useState(today);
   const [taskPriority, setTaskPriority] = useState<"top" | "high" | "normal" | "low">("normal");
+  const [taskReminderTime, setTaskReminderTime] = useState("");
 
   // Event fields
   const [eventTitle, setEventTitle] = useState("");
@@ -41,6 +42,7 @@ export function QuickAddModal({
   const [eventStart, setEventStart] = useState("10:00");
   const [eventEnd, setEventEnd] = useState("11:00");
   const [eventCategory, setEventCategory] = useState("Personal");
+  const [eventReminderMinutes, setEventReminderMinutes] = useState("15");
 
   // Journal fields
   const [journalTitle, setJournalTitle] = useState("");
@@ -55,6 +57,7 @@ export function QuickAddModal({
   const resetForms = () => {
     setTaskTitle("");
     setTaskDesc("");
+    setTaskReminderTime("");
     setEventTitle("");
     setJournalTitle("");
     setJournalContent("");
@@ -84,6 +87,9 @@ export function QuickAddModal({
           scheduled_date: taskDate,
           due_date: taskDate,
           year_month: taskDate.slice(0, 7),
+          reminder_at: taskReminderTime
+            ? combineISTDateTimeToISO(taskDate, taskReminderTime)
+            : null,
           status: "todo",
         });
         if (error) throw error;
@@ -102,6 +108,8 @@ export function QuickAddModal({
           all_day: eventAllDay,
           start_at: eventAllDay ? null : combineISTDateTimeToISO(eventDate, eventStart),
           end_at: eventAllDay ? null : combineISTDateTimeToISO(eventDate, eventEnd),
+          reminder_minutes:
+            !eventAllDay && eventReminderMinutes !== "" ? Number(eventReminderMinutes) : null,
         });
         if (error) throw error;
         notify({ title: "Event scheduled", description: eventTitle.trim(), type: "success" });
@@ -230,6 +238,15 @@ export function QuickAddModal({
                 </Select>
               </div>
             </div>
+            <div>
+              <Label htmlFor="qa-task-rem">Reminder Time (IST, optional)</Label>
+              <Input
+                id="qa-task-rem"
+                type="time"
+                value={taskReminderTime}
+                onChange={(e) => setTaskReminderTime(e.target.value)}
+              />
+            </div>
           </>
         ) : null}
 
@@ -276,26 +293,42 @@ export function QuickAddModal({
               All-day event
             </label>
             {!eventAllDay ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="qa-event-start">Start Time (IST)</Label>
-                  <Input
-                    id="qa-event-start"
-                    type="time"
-                    value={eventStart}
-                    onChange={(e) => setEventStart(e.target.value)}
-                  />
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="qa-event-start">Start Time (IST)</Label>
+                    <Input
+                      id="qa-event-start"
+                      type="time"
+                      value={eventStart}
+                      onChange={(e) => setEventStart(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="qa-event-end">End Time (IST)</Label>
+                    <Input
+                      id="qa-event-end"
+                      type="time"
+                      value={eventEnd}
+                      onChange={(e) => setEventEnd(e.target.value)}
+                    />
+                  </div>
                 </div>
                 <div>
-                  <Label htmlFor="qa-event-end">End Time (IST)</Label>
-                  <Input
-                    id="qa-event-end"
-                    type="time"
-                    value={eventEnd}
-                    onChange={(e) => setEventEnd(e.target.value)}
-                  />
+                  <Label htmlFor="qa-event-rem">Reminder</Label>
+                  <Select
+                    id="qa-event-rem"
+                    value={eventReminderMinutes}
+                    onChange={(e) => setEventReminderMinutes(e.target.value)}
+                  >
+                    <option value="">No reminder</option>
+                    <option value="0">At event time</option>
+                    <option value="15">15 minutes before</option>
+                    <option value="30">30 minutes before</option>
+                    <option value="60">1 hour before</option>
+                  </Select>
                 </div>
-              </div>
+              </>
             ) : null}
           </>
         ) : null}

@@ -133,6 +133,13 @@ export function CalendarClient({
 
     setSaving(true);
     try {
+      const nextStartAt = allDay ? null : combineISTDateTimeToISO(eventDate, startTime);
+      const nextReminderMinutes = reminderMinutes !== "" ? Number(reminderMinutes) : null;
+      const resetTrigger =
+        !editingEvent ||
+        editingEvent.start_at !== nextStartAt ||
+        editingEvent.reminder_minutes !== nextReminderMinutes;
+
       const payload = {
         user_id: userId,
         title: title.trim(),
@@ -140,9 +147,10 @@ export function CalendarClient({
         category,
         event_date: eventDate,
         all_day: allDay,
-        start_at: allDay ? null : combineISTDateTimeToISO(eventDate, startTime),
+        start_at: nextStartAt,
         end_at: allDay ? null : combineISTDateTimeToISO(eventDate, endTime),
-        reminder_minutes: reminderMinutes ? Number(reminderMinutes) : null,
+        reminder_minutes: nextReminderMinutes,
+        ...(resetTrigger ? { reminder_triggered_at: null } : {}),
       };
 
       if (editingEvent) {

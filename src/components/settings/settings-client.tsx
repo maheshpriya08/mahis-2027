@@ -43,7 +43,12 @@ export function SettingsClient({
     canInstall,
     installApp,
     notificationPermission,
+    pushSupported,
+    pushSubscribed,
     requestNotificationPermission,
+    subscribeToPush,
+    unsubscribeFromPush,
+    sendTestPush,
     sendBrowserNotification,
   } = usePwa();
 
@@ -51,6 +56,7 @@ export function SettingsClient({
   const [email, setEmail] = useState(profile.email);
   const [plannerName, setPlannerName] = useState(profile.planner_name);
   const [saving, setSaving] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
 
   useEffect(() => {
     if (searchParams.get("drive_connected") === "1") {
@@ -197,66 +203,131 @@ export function SettingsClient({
           <div>
             <CardTitle className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-rose" />
-              Notifications (IST)
+              Notifications &amp; iPhone Lock-Screen Push (IST)
             </CardTitle>
             <CardDescription>
-              Simple in-app pop-ups and browser notifications for event &amp; deadline reminders.
+              In-app pop-ups, browser alerts, and background Web Push even when the app is closed.
             </CardDescription>
           </div>
-          <Badge
-            variant={
-              notificationPermission === "granted"
-                ? "success"
-                : notificationPermission === "denied"
-                ? "danger"
-                : "warning"
-            }
-          >
-            {notificationPermission}
-          </Badge>
+          <div className="flex flex-wrap gap-1.5">
+            <Badge
+              variant={
+                notificationPermission === "granted"
+                  ? "success"
+                  : notificationPermission === "denied"
+                  ? "danger"
+                  : "warning"
+              }
+            >
+              Permission: {notificationPermission}
+            </Badge>
+            <Badge variant={pushSubscribed ? "success" : "muted"}>
+              {pushSubscribed ? "Lock-Screen Push: Active" : "Lock-Screen Push: Off"}
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {notificationPermission !== "granted" ? (
               <Button
                 size="sm"
+                disabled={pushBusy}
                 onClick={async () => {
+                  setPushBusy(true);
                   const res = await requestNotificationPermission();
+                  setPushBusy(false);
                   if (res === "denied") {
                     notify({
                       title: "Browser notifications blocked",
                       description:
-                        "In-app pop-ups will continue working. Allow notifications in browser site settings to enable OS alerts.",
+                        "In-app pop-ups will continue working. Allow notifications in device/browser settings to enable lock-screen alerts.",
                       type: "info",
+                    });
+                  } else if (res === "granted") {
+                    notify({
+                      title: "Notifications enabled",
+                      description: "Background lock-screen push registered for this device.",
+                      type: "success",
                     });
                   }
                 }}
               >
-                Enable Browser Notifications
+                Enable Lock-Screen Notifications
+              </Button>
+            ) : pushSupported && !pushSubscribed ? (
+              <Button
+                size="sm"
+                disabled={pushBusy}
+                onClick={async () => {
+                  setPushBusy(true);
+                  const res = await subscribeToPush();
+                  setPushBusy(false);
+                  if (res.ok) {
+                    notify({ title: "Lock-Screen Push enabled on this device", type: "success" });
+                  } else {
+                    notify({ title: "Could not enable push", description: res.error, type: "error" });
+                  }
+                }}
+              >
+                Activate Background Push
+              </Button>
+            ) : pushSubscribed ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pushBusy}
+                onClick={async () => {
+                  setPushBusy(true);
+                  await unsubscribeFromPush();
+                  setPushBusy(false);
+                  notify({ title: "Lock-Screen Push disabled on this device", type: "info" });
+                }}
+              >
+                Disable Push on This Device
               </Button>
             ) : null}
+
             <Button
               size="sm"
-              variant="outline"
-              onClick={() => {
-                notify({
-                  title: "Reminder Test (IST)",
-                  description: "In-app pop-up notifications are working smoothly.",
-                  type: "reminder",
-                });
-                sendBrowserNotification(
-                  "Mahi's 2027",
-                  "Browser notifications are active for your IST reminders."
-                );
+              variant="secondary"
+              disabled={pushBusy}
+              onClick={async () => {
+                setPushBusy(true);
+                const pushRes = await sendTestPush();
+                setPushBusy(false);
+                if (pushRes.ok) {
+                  notify({
+                    title: "Lock-Screen Push Sent",
+                    description: `Delivered to ${pushRes.sent || 1} device(s). Lock your phone or close the app to verify.`,
+                    type: "success",
+                  });
+                } else {
+                  notify({
+                    title: "Reminder Test (In-App)",
+                    description: pushRes.error || "In-app notification active.",
+                    type: "reminder",
+                  });
+                  sendBrowserNotification(
+                    "Mahi's 2027",
+                    "Browser notifications are active for your IST reminders."
+                  );
+                }
               }}
             >
               Send Test Notification
             </Button>
           </div>
+          {!pushSupported ? (
+            <p className="text-xs text-text-muted">
+              On iPhone (iOS 16.4+), open Mahi&apos;s 2027 in Safari, tap{" "}
+              <strong>Share &rarr; Add to Home Screen</strong>, and open it from your Home Screen to
+              activate lock-screen push.
+            </p>
+          ) : null}
           {notificationPermission === "denied" ? (
             <p className="text-xs text-text-muted">
-              Browser notification permission is currently denied. In-app pop-up reminders remain
-              fully active without interruption.
+              Notification permission is currently denied. In-app pop-up reminders remain active,
+              and you can re-enable OS alerts in iOS Settings &rarr; Notifications.
             </p>
           ) : null}
         </CardContent>

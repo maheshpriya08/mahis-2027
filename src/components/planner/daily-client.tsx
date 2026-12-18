@@ -17,6 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/providers/toast-provider";
 import {
+  combineISTDateTimeToISO,
   formatISTDate,
   formatISTTime,
   formatTimeSlot,
@@ -67,6 +68,7 @@ export function DailyClient({
   const [dueDate, setDueDate] = useState(selectedDate);
   const [slotStart, setSlotStart] = useState("");
   const [slotEnd, setSlotEnd] = useState("");
+  const [reminderTime, setReminderTime] = useState("");
   const [saving, setSaving] = useState(false);
 
   const dayTasks = useMemo(
@@ -162,6 +164,7 @@ export function DailyClient({
     setDueDate(selectedDate);
     setSlotStart("");
     setSlotEnd("");
+    setReminderTime("");
     setModalOpen(true);
   };
 
@@ -174,6 +177,7 @@ export function DailyClient({
     setDueDate(t.due_date || selectedDate);
     setSlotStart(t.time_slot_start ? t.time_slot_start.slice(0, 5) : "");
     setSlotEnd(t.time_slot_end ? t.time_slot_end.slice(0, 5) : "");
+    setReminderTime(t.reminder_at ? formatISTTime(t.reminder_at, "HH:mm") : "");
     setModalOpen(true);
   };
 
@@ -188,6 +192,13 @@ export function DailyClient({
 
     setSaving(true);
     try {
+      const targetDue = dueDate || selectedDate;
+      const nextReminderAt = reminderTime
+        ? combineISTDateTimeToISO(targetDue, reminderTime)
+        : null;
+      const resetTrigger =
+        !editingTask || editingTask.reminder_at !== nextReminderAt;
+
       const payload = {
         user_id: userId,
         context: "daily" as const,
@@ -196,10 +207,12 @@ export function DailyClient({
         priority,
         is_priority: isPriority || priority === "top",
         scheduled_date: selectedDate,
-        due_date: dueDate || selectedDate,
+        due_date: targetDue,
         year_month: selectedDate.slice(0, 7),
         time_slot_start: slotStart ? `${slotStart}:00` : null,
         time_slot_end: slotEnd ? `${slotEnd}:00` : null,
+        reminder_at: nextReminderAt,
+        ...(resetTrigger ? { reminder_triggered_at: null } : {}),
       };
 
       if (editingTask) {
@@ -657,6 +670,15 @@ export function DailyClient({
                 onChange={(e) => setSlotEnd(e.target.value)}
               />
             </div>
+          </div>
+          <div>
+            <Label htmlFor="dt-rem">Reminder Time (IST, optional)</Label>
+            <Input
+              id="dt-rem"
+              type="time"
+              value={reminderTime}
+              onChange={(e) => setReminderTime(e.target.value)}
+            />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
