@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
-import { SelfDevClient } from "@/components/workspaces/self-dev-client";
+import dynamicImport from "next/dynamic";
+const SelfDevClient = dynamicImport(() => import("@/components/workspaces/self-dev-client").then((m) => m.SelfDevClient));
 import type {
   Goal,
   SelfDevCategory,

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
-import { ContentClient } from "@/components/workspaces/content-client";
+import dynamicImport from "next/dynamic";
+const ContentClient = dynamicImport(() => import("@/components/workspaces/content-client").then((m) => m.ContentClient));
 import type { ContentAnalytics, ContentChannel, ContentItem } from "@/types/database";
 
 export const dynamic = "force-dynamic";

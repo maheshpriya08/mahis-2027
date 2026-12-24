@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
-import { HabitsClient } from "@/components/planner/habits-client";
+import dynamicImport from "next/dynamic";
+const HabitsClient = dynamicImport(() => import("@/components/planner/habits-client").then((m) => m.HabitsClient));
 import type { Habit, HabitLog } from "@/types/database";
 
 export const dynamic = "force-dynamic";

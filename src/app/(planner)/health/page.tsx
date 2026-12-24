@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
-import { HealthClient } from "@/components/workspaces/health-client";
+import dynamicImport from "next/dynamic";
+const HealthClient = dynamicImport(() => import("@/components/workspaces/health-client").then((m) => m.HealthClient));
 import type { HealthLog } from "@/types/database";
 
 export const dynamic = "force-dynamic";
