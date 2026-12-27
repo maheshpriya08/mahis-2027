@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import dynamicImport from "next/dynamic";
 const SelfDevClient = dynamicImport(() => import("@/components/workspaces/self-dev-client").then((m) => m.SelfDevClient));
 import type {
@@ -12,7 +12,7 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function SelfDevelopmentPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

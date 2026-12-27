@@ -1,12 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import { JournalClient } from "@/components/workspaces/journal-client";
 import type { JournalEntry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export default async function JournalPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

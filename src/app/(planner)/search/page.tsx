@@ -1,11 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import { SearchClient, type SearchableItem } from "@/components/planner/search-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function SearchPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

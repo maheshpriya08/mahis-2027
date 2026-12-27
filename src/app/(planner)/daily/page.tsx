@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import { getTodayIST } from "@/lib/datetime";
 import { DailyClient } from "@/components/planner/daily-client";
 import type { CalendarEvent, Habit, HabitLog, Routine, Task } from "@/types/database";
@@ -11,7 +11,7 @@ export default async function DailyPlanningPage({
 }: {
   searchParams: Promise<{ date?: string }>;
 }) {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const params = await searchParams;
   const initialDate = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : getTodayIST();
 

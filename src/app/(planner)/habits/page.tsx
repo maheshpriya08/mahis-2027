@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import dynamicImport from "next/dynamic";
 const HabitsClient = dynamicImport(() => import("@/components/planner/habits-client").then((m) => m.HabitsClient));
 import type { Habit, HabitLog } from "@/types/database";
@@ -7,7 +7,7 @@ import type { Habit, HabitLog } from "@/types/database";
 export const dynamic = "force-dynamic";
 
 export default async function HabitsPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

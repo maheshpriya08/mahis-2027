@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import { MonthlyClient } from "@/components/planner/monthly-client";
 import type {
   CalendarEvent,
@@ -13,7 +13,7 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function MonthlyPlanningPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

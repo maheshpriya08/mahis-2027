@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import dynamicImport from "next/dynamic";
 const HealthClient = dynamicImport(() => import("@/components/workspaces/health-client").then((m) => m.HealthClient));
 import type { HealthLog } from "@/types/database";
@@ -7,7 +7,7 @@ import type { HealthLog } from "@/types/database";
 export const dynamic = "force-dynamic";
 
 export default async function HealthPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

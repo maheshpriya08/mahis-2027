@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Mahi's personal all-in-one life planner for January 1, 2027 – December 31, 2027.",
     start_url: "/",
     display: "standalone",
-    background_color: "#fdf7f9",
-    theme_color: "#d86c91",
+    background_color: "#faf7f0",
+    theme_color: "#131a2e",
     orientation: "portrait-primary",
     icons: [
       {

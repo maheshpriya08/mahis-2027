@@ -40,8 +40,8 @@ const config: Config = {
         "3xl": "1.5rem",
       },
       boxShadow: {
-        soft: "0 4px 20px -4px rgba(185, 110, 136, 0.08), 0 1px 3px 0 rgba(185, 110, 136, 0.05)",
-        card: "0 8px 30px -8px rgba(185, 110, 136, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.03)",
+        soft: "0 4px 20px -4px rgba(27, 34, 51, 0.07), 0 1px 3px 0 rgba(150, 105, 15, 0.06)",
+        card: "0 8px 30px -8px rgba(27, 34, 51, 0.10), 0 2px 6px -1px rgba(150, 105, 15, 0.08)",
       },
     },
   },

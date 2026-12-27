@@ -1,12 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import { YearlyClient } from "@/components/planner/yearly-client";
 import type { CalendarEvent, Goal, YearArchive } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export default async function YearlyPlanningPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 

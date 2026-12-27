@@ -1,12 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireUserPlannerContext } from "@/lib/auth/get-user-context";
+import { requireUserId } from "@/lib/auth/get-user-context";
 import { ReadingClient } from "@/components/workspaces/reading-client";
 import type { ReadingGoal, ReadingItem } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReadingPage() {
-  const { userId } = await requireUserPlannerContext();
+  const userId = await requireUserId();
   const supabase = await createClient();
   if (!supabase) return null;
 
