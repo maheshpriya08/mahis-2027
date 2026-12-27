@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     title: "Mahi's 2027",
   },
   icons: {
-    icon: "/icons/icon-192.png",
+    icon: "/icons/icon.svg",
     apple: "/icons/apple-touch-icon.png",
   },
 };
