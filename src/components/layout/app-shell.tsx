@@ -430,7 +430,7 @@ export function AppShell({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-[58px] flex-col items-center gap-0.5 rounded-full px-3 py-2 text-[10px] font-semibold transition-all duration-200",
+                "flex min-w-[50px] flex-col items-center gap-0.5 rounded-full px-2 py-2 text-[10px] font-semibold transition-all duration-200",
                 active ? "bg-accent-soft text-rose shadow-sm" : "text-text-muted hover:bg-surface-muted hover:text-text"
               )}
             >
@@ -444,7 +444,7 @@ export function AppShell({
           onClick={() => setMobileMenuOpen(true)}
           aria-expanded={mobileMenuOpen}
           aria-label="Open more planner pages"
-          className="flex min-w-[58px] flex-col items-center gap-0.5 rounded-full px-3 py-2 text-[10px] font-semibold text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
+          className="flex min-w-[50px] flex-col items-center gap-0.5 rounded-full px-2 py-2 text-[10px] font-semibold text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
         >
           <Menu className="h-[18px] w-[18px]" />
           <span>More</span>
