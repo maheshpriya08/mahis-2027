@@ -87,21 +87,23 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
     return () => { void supabase.removeChannel(channel); };
   }, [profile.user_id]);
 
-  const sortedTasks = useMemo(() => [...tasks].sort((a,b) => {
+  const todayTasks = tasks.filter(t => t.scheduled_date === today || t.due_date === today);
+  const sortedTasks = useMemo(() => [...todayTasks].sort((a,b) => {
     const rank = (p: Task["priority"]) => p === "top" ? 0 : p === "high" ? 0 : p === "normal" ? 1 : 2;
     return rank(a.priority) - rank(b.priority) || Number(a.status === "completed") - Number(b.status === "completed") || (a.created_at ?? "").localeCompare(b.created_at ?? "");
-  }), [tasks]);
-  const openTasks = tasks.filter(t => t.status !== "completed");
-  const doneTasks = tasks.filter(t => t.status === "completed");
+  }), [todayTasks]);
+  const openTasks = todayTasks.filter(t => t.status !== "completed");
+  const doneTasks = tasks.filter(t => t.status === "completed" && (t.completed_at?.startsWith("2027-") || t.scheduled_date?.startsWith("2027-") || t.due_date?.startsWith("2027-")));
   const todayLogs = habitLogs.filter(l => l.log_date === today && l.completed);
-  const journalDays = new Set(journal.map(j => j.entry_date));
-  const proudEntries = journal.filter(j => j.title === "One Proud Line" || j.title.startsWith("Proud win"));
+  const journalDays = new Set(journal.filter(j => j.entry_date.startsWith("2027-")).map(j => j.entry_date));
+  const proudEntries = journal.filter(j => j.entry_date.startsWith("2027-") && (j.title === "One Proud Line" || j.title.startsWith("Proud win")));
   const dayOfYear = today.startsWith("2027-") ? dayIndex(today) + 1 : today < "2027-01-01" ? 1 : 365;
   const usedWell = new Set<string>();
   tasks.filter(t => t.status === "completed" && t.completed_at).forEach(t => usedWell.add(t.completed_at!.slice(0,10)));
   habitLogs.filter(l => l.completed).forEach(l => usedWell.add(l.log_date));
   journal.forEach(j => usedWell.add(j.entry_date));
   const yearPct = Math.round(dayOfYear / 365 * 100);
+  const todayDoneTasks = todayTasks.filter(t => t.status === "completed").length;
   const proudCount = proudEntries.length + doneTasks.length;
   const weekStart = new Date(new Date(today + "T12:00:00+05:30").getTime() - 6 * 86400000);
   const weekStartKey = dateKey(weekStart);
@@ -205,7 +207,7 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
 
       {card("What you have accomplished", "🏆", <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[{n:doneTasks.length,l:"Tasks done",e:"✅"},{n:proudCount,l:"Wins",e:"🏆"},{n:journalDays.size,l:"Journal days",e:"📓"},{n:todayLogs.length,l:"Habits kept today",e:"🌱"},{n:0,l:"Pages read",e:"📖"},{n:lifeScore,l:"Life score",e:"🌈",pct:true}].map((x,i)=><div key={x.l} className={cn("rounded-2xl bg-white/80 p-4",panelColors[i%panelColors.length])}><p className="font-heading text-3xl font-extrabold">{x.n}{x.pct?"%":""}</p><p className="mt-1 text-xs font-bold text-text-muted">{x.e} {x.l}</p></div>)}</div>, "pastel-panel-mint")}
 
-      {card("What should I do today?", "🌈", <><div className="mb-3 flex items-center justify-between text-sm font-bold"><span>{doneTasks.length} done · {openTasks.length} left</span><span>{tasks.length ? Math.round(doneTasks.length/tasks.length*100) : 0}%</span></div><div className="mb-4 h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-mint transition-[width] duration-500" style={{width:`${tasks.length?doneTasks.length/tasks.length*100:0}%`}}/></div><div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-text-muted">Ordered by priority — P1 first. Tap a badge to change it.</p><button onClick={()=>setQuickAddOpen(true)} className="rounded-full bg-rose px-3 py-2 text-xs font-extrabold text-white">+ Add</button></div>{sortedTasks.map(task=><div key={task.id} className="priority-row mb-2 flex items-center gap-3 rounded-2xl bg-white/90 p-3"><button aria-label={task.status==="completed"?"Mark task incomplete":"Complete task"} onClick={()=>void toggleTask(task)} className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border-2",task.status==="completed"?"border-mint bg-mint text-white":"border-pink-soft text-transparent")}>{task.status==="completed"?<Check className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-bold",task.status==="completed"&&"text-text-muted line-through")}>{task.title}</p><p className="text-[11px] text-text-muted">{task.category || task.context}</p></div><button onClick={()=>void changePriority(task)} className={cn("rounded-full px-3 py-1 text-[10px] font-extrabold",task.priority==="top"||task.priority==="high"?"bg-pink-soft text-rose":task.priority==="normal"?"bg-lavender text-text":"bg-cream text-text-muted")}>{task.priority==="top"?"P1 Must":task.priority==="high"?"P1 High":task.priority==="normal"?"P2":"P3 Later"}</button></div>)}{tasks.length===0&&<p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-text-muted">Today's plan is ready 🌈 Add your first task to begin.</p>}</>, "pastel-panel-pink")}
+      {card("What should I do today?", "🌈", <><div className="mb-3 flex items-center justify-between text-sm font-bold"><span>{todayDoneTasks} done · {openTasks.length} left</span><span>{todayTasks.length ? Math.round(todayDoneTasks/todayTasks.length*100) : 0}%</span></div><div className="mb-4 h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-mint transition-[width] duration-500" style={{width:`${todayTasks.length?todayDoneTasks/todayTasks.length*100:0}%`}}/></div><div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-text-muted">Ordered by priority — P1 first. Tap a badge to change it.</p><button onClick={()=>setQuickAddOpen(true)} className="rounded-full bg-rose px-3 py-2 text-xs font-extrabold text-white">+ Add</button></div>{sortedTasks.map(task=><div key={task.id} className="priority-row mb-2 flex items-center gap-3 rounded-2xl bg-white/90 p-3"><button aria-label={task.status==="completed"?"Mark task incomplete":"Complete task"} onClick={()=>void toggleTask(task)} className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border-2",task.status==="completed"?"border-mint bg-mint text-white":"border-pink-soft text-transparent")}>{task.status==="completed"?<Check className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-bold",task.status==="completed"&&"text-text-muted line-through")}>{task.title}</p><p className="text-[11px] text-text-muted">{task.category || task.context}</p></div><button onClick={()=>void changePriority(task)} className={cn("rounded-full px-3 py-1 text-[10px] font-extrabold",task.priority==="top"||task.priority==="high"?"bg-pink-soft text-rose":task.priority==="normal"?"bg-lavender text-text":"bg-cream text-text-muted")}>{task.priority==="top"?"P1 Must":task.priority==="high"?"P1 High":task.priority==="normal"?"P2":"P3 Later"}</button></div>)}{todayTasks.length===0&&<p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-text-muted">Today's plan is ready 🌈 Add your first task to begin.</p>}</>, "pastel-panel-pink")}
 
       {card("Habits", "🌱", <div className="flex flex-wrap items-center gap-2"><span className="font-heading text-3xl font-extrabold">{todayLogs.length} / {habits.length}</span><span className="text-sm font-bold text-text-muted">done today</span><Link href="/habits" className="ml-auto rounded-full bg-white px-4 py-2 text-xs font-extrabold text-rose">Open tracker →</Link></div>, "pastel-panel-mint")}
 
