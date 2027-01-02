@@ -25,7 +25,6 @@ import {
   ListChecks,
   LogOut,
   Menu,
-  Moon,
   Plus,
   Quote,
   Search,
@@ -90,7 +89,7 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, setTheme, toggleTheme } = useTheme();
+  const { setTheme } = useTheme();
   const { notificationPermission, requestNotificationPermission } = usePwa();
 
   const [collapsed, setCollapsed] = useState(false);
@@ -256,12 +255,7 @@ export function AppShell({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-text-subtle">
                 Workspaces
               </p>
-              <Link
-                href="/settings/workspaces"
-                className="text-[10px] font-medium text-rose hover:underline"
-              >
-                Customize
-              </Link>
+
             </div>
           ) : null}
           <nav className="space-y-0.5">
@@ -303,10 +297,10 @@ export function AppShell({
   );
 
   const mobileBottomItems = [
-    { label: "My Day", href: "/", icon: Sun },
-    { label: "Calendar", href: "/calendar", icon: CalendarDays },
-    { label: "Daily", href: "/daily", icon: CheckSquare },
+    { label: "Today", href: "/", icon: Sun },
+    { label: "Plan", href: "/daily", icon: CalendarDays },
     { label: "Habits", href: "/habits", icon: Flame },
+    { label: "Journal", href: "/journal", icon: Heart },
   ];
 
   return (
@@ -404,15 +398,6 @@ export function AppShell({
               />
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Switch theme"
-              className="rounded-xl border border-border bg-surface-elevated p-2 text-text-muted hover:bg-surface-muted hover:text-text"
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
             <Link
               href="/settings"
               className="hidden items-center gap-2 rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-medium text-text hover:bg-surface-muted sm:flex"
@@ -428,10 +413,10 @@ export function AppShell({
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Floating pastel pill navigation */}
       <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-surface/95 px-2 py-2 backdrop-blur-md lg:hidden"
+        aria-label="Primary navigation"
+        className="fixed bottom-3 left-1/2 z-40 flex w-[min(94vw,430px)] -translate-x-1/2 items-center justify-around rounded-full border border-white/80 bg-white/95 px-2 py-2 shadow-card backdrop-blur-xl lg:hidden"
       >
         {mobileBottomItems.map((item) => {
           const Icon = item.icon;
@@ -443,12 +428,13 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium transition-colors",
-                active ? "text-rose" : "text-text-muted"
+                "flex min-w-[58px] flex-col items-center gap-0.5 rounded-full px-3 py-2 text-[10px] font-semibold transition-all duration-200",
+                active ? "bg-accent-soft text-rose shadow-sm" : "text-text-muted hover:bg-surface-muted hover:text-text"
               )}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-[18px] w-[18px]" />
               <span>{item.label}</span>
             </Link>
           );
@@ -456,9 +442,11 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium text-text-muted"
+          aria-expanded={mobileMenuOpen}
+          aria-label="Open more planner pages"
+          className="flex min-w-[58px] flex-col items-center gap-0.5 rounded-full px-3 py-2 text-[10px] font-semibold text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-[18px] w-[18px]" />
           <span>More</span>
         </button>
       </nav>
