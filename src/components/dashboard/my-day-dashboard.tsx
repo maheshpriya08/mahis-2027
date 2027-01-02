@@ -74,13 +74,13 @@ const dayIndex = (date: string) => Math.max(0, Math.min(364, Math.floor((new Dat
 const dateKey = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 const completedDate = (timestamp: string) => dateKey(new Date(timestamp));
 
-export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuotes, initialTasks, initialEvents: _events, initialHabits, initialHabitLogs, initialGoals, initialCountdowns: _countdowns, initialReview: _review }: {
+export function MyDayDashboard({ profile, initialTasks, initialHabits, initialHabitLogs, initialGoals }: {
   profile: Profile; initialWidgets: DashboardWidget[]; initialQuotes: Quote[]; initialTasks: Task[]; initialEvents: CalendarEvent[]; initialHabits: Habit[]; initialHabitLogs: HabitLog[]; initialGoals: Goal[]; initialCountdowns: Countdown[]; initialReview: MonthlyReview | null;
 }) {
   const { notify } = useToast();
   const today = getTodayIST();
   const [tasks, setTasks] = useState(initialTasks);
-  const [habits] = useState(initialHabits);
+  const [habits, setHabits] = useState(initialHabits);
   const [habitLogs, setHabitLogs] = useState(initialHabitLogs);
   const [goals] = useState(initialGoals);
   const [journal, setJournal] = useState<JournalLine[]>([]);
@@ -90,6 +90,27 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
   const [winText, setWinText] = useState("");
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [quoteReady, setQuoteReady] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    const refresh = async () => {
+      const [taskRes, habitRes, logRes] = await Promise.all([
+        supabase.from("tasks").select("*").eq("user_id", profile.user_id).order("created_at", { ascending: false }),
+        supabase.from("habits").select("*").eq("user_id", profile.user_id).eq("is_archived", false).order("created_at", { ascending: true }),
+        supabase.from("habit_logs").select("*").eq("user_id", profile.user_id),
+      ]);
+      if (taskRes.data) setTasks(taskRes.data as Task[]);
+      if (habitRes.data) setHabits(habitRes.data as Habit[]);
+      if (logRes.data) setHabitLogs(logRes.data as HabitLog[]);
+    };
+    const channel = supabase.channel("mahi-home-live-data")
+      .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${profile.user_id}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "habits", filter: `user_id=eq.${profile.user_id}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "habit_logs", filter: `user_id=eq.${profile.user_id}` }, refresh)
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profile.user_id]);
 
   useEffect(() => {
     let previous = -1;
@@ -137,17 +158,23 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
   const weeklyHabits = habitLogs.filter(l => l.completed && l.log_date >= weekStartKey && l.log_date <= today).length;
   const weeklyJournal = journal.filter(j => j.entry_date >= weekStartKey && j.entry_date <= today).length;
 
-  const areaScore = (match: (t: Task) => boolean) => {
+  const areaScore = (match: (t: Task) => boolean, goalMatch: (g: Goal) => boolean) => {
     const rows = tasks.filter(match);
-    return rows.length ? Math.round(rows.filter(t => t.status === "completed").length / rows.length * 100) : 0;
+    const taskRate = rows.length ? rows.filter(t => t.status === "completed").length / rows.length * 100 : null;
+    const matchingGoals = goals.filter(goalMatch);
+    const goalRate = matchingGoals.length ? matchingGoals.reduce((sum, g) => sum + g.progress, 0) / matchingGoals.length : null;
+    if (taskRate === null && goalRate === null) return 0;
+    if (taskRate === null) return Math.round(goalRate ?? 0);
+    if (goalRate === null) return Math.round(taskRate);
+    return Math.round((taskRate + goalRate) / 2);
   };
   const areas = [
-    { name: "PhD & Research", emoji: "🔬", score: areaScore(t => t.context === "phd" || /research|phd/i.test(t.category)) },
-    { name: "Learning", emoji: "📚", score: areaScore(t => t.context === "study" || /study|learn/i.test(t.category)) },
-    { name: "Content Creation", emoji: "🎬", score: areaScore(t => /content|creator/i.test(t.category) || /content/i.test(t.title)) },
-    { name: "Financial Growth", emoji: "💰", score: areaScore(t => /finance|money/i.test(t.category) || /finance/i.test(t.context)) },
+    { name: "PhD & Research", emoji: "🔬", score: areaScore(t => t.context === "phd" || /research|phd/i.test(t.category), g => /research|phd/i.test(g.category)) },
+    { name: "Learning", emoji: "📚", score: areaScore(t => t.context === "study" || /study|learn/i.test(t.category), g => /study|learn/i.test(g.category)) },
+    { name: "Content Creation", emoji: "🎬", score: areaScore(t => /content|creator/i.test(t.category) || /content/i.test(t.title), g => /content|creator/i.test(g.category)) },
+    { name: "Financial Growth", emoji: "💰", score: areaScore(t => /finance|money/i.test(t.category) || /finance/i.test(t.context), g => /finance|money/i.test(g.category)) },
     { name: "Health & Routines", emoji: "🌱", score: habits.length ? Math.round(todayLogs.length / habits.length * 100) : 0 },
-    { name: "Personal Growth", emoji: "💗", score: areaScore(t => t.context === "personal") },
+    { name: "Personal Growth", emoji: "💗", score: areaScore(t => t.context === "personal", g => /personal|growth/i.test(g.category)) },
   ];
   const lifeScore = Math.round(areas.reduce((sum, a) => sum + a.score, 0) / areas.length);
   const dayActivity = useMemo(() => {
