@@ -255,15 +255,15 @@ export function DailyClient({
     const supabase = createClient();
     if (!supabase) return;
     const next = task.status === "completed" ? "todo" : "completed";
-    const { error } = await supabase
-      .from("tasks")
-      .update({
-        status: next,
-        completed_at: next === "completed" ? new Date().toISOString() : null,
-      })
-      .eq("id", task.id);
-    if (!error) {
-      setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: next } : t)));
+    const previous = tasks;
+    setTasks(current => current.map(t => t.id === task.id ? { ...t, status: next, completed_at: next === "completed" ? new Date().toISOString() : null } : t));
+    const { error } = await supabase.from("tasks").update({
+      status: next,
+      completed_at: next === "completed" ? new Date().toISOString() : null,
+    }).eq("id", task.id);
+    if (error) {
+      setTasks(previous);
+      notify({ title: "Task update failed", description: error.message, type: "error" });
     }
   };
 
@@ -280,19 +280,28 @@ export function DailyClient({
   const toggleHabit = async (habit: Habit) => {
     const supabase = createClient();
     if (!supabase) return;
-    const existing = habitLogs.find(
-      (l) => l.habit_id === habit.id && l.log_date === selectedDate
-    );
+    const existing = habitLogs.find(l => l.habit_id === habit.id && l.log_date === selectedDate);
     if (existing) {
-      const { error } = await supabase.from("habit_logs").delete().eq("id", existing.id);
-      if (!error) setHabitLogs((prev) => prev.filter((l) => l.id !== existing.id));
-    } else {
-      const { data, error } = await supabase
-        .from("habit_logs")
-        .insert({ user_id: userId, habit_id: habit.id, log_date: selectedDate, completed: true })
-        .select("*")
-        .single();
-      if (!error && data) setHabitLogs((prev) => [...prev, data as HabitLog]);
+      const nextCompleted = !existing.completed;
+      setHabitLogs(current => current.map(l => l.id === existing.id ? { ...l, completed: nextCompleted } : l));
+      const { error } = await supabase.from("habit_logs").update({ completed: nextCompleted }).eq("id", existing.id);
+      if (error) {
+        setHabitLogs(current => current.map(l => l.id === existing.id ? existing : l));
+        notify({ title: "Habit update failed", description: error.message, type: "error" });
+      }
+      return;
+    }
+    const tempId = `optimistic-${Date.now()}`;
+    const optimistic = { id: tempId, user_id: userId, habit_id: habit.id, log_date: selectedDate, completed: true, created_at: new Date().toISOString() } as HabitLog;
+    setHabitLogs(current => [...current, optimistic]);
+    const { data, error } = await supabase.from("habit_logs")
+      .insert({ user_id: userId, habit_id: habit.id, log_date: selectedDate, completed: true })
+      .select("*").single();
+    if (error) {
+      setHabitLogs(current => current.filter(l => l.id !== tempId));
+      notify({ title: "Habit update failed", description: error.message, type: "error" });
+    } else if (data) {
+      setHabitLogs(current => current.map(l => l.id === tempId ? data as HabitLog : l));
     }
   };
 
