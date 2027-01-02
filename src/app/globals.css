@@ -2,67 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Mahi's 2027 premium theme — ink navy + antique gold on warm ivory,
- * matching the EduSkills Academy site. Token names are unchanged from the
- * original blush theme (blush/cream/rose now hold gold-family values) so
- * every component picks up the new palette without class changes.
- * Fonts are loaded in src/app/layout.tsx via next/font, which sets
- * --font-sans / --font-serif; the stacks below are fallbacks.
- */
+/* Mahi's 2027 — soft pastel diary theme */
 :root {
-  --bg: #faf7f0;
+  --bg: #fff9f7;
   --surface: #ffffff;
-  --surface-elevated: #fffdf8;
-  --surface-muted: #f3ecdd;
-  --border: #e9dec9;
-  --border-strong: #d9c7a4;
-  --text: #1b2233;
-  --text-muted: #565e70;
-  --text-subtle: #8a90a1;
-  --accent: #96690f;
-  --accent-hover: #7e580c;
-  --accent-soft: #f6ecd2;
-  --accent-foreground: #ffffff;
-  --blush: #efe1c2;
-  --cream: #faf3e3;
-  --rose: #8a5f0d;
-  --success: #2f7d57;
-  --warning: #b06f14;
-  --danger: #b93a4e;
+  --surface-elevated: #fffdfc;
+  --surface-muted: #fff0f4;
+  --border: #f1dfe7;
+  --border-strong: #e7cbd8;
+  --text: #514653;
+  --text-muted: #776b79;
+  --text-subtle: #9a8d9b;
+  --accent: #d98eae;
+  --accent-hover: #c8759b;
+  --accent-soft: #fceaf1;
+  --accent-foreground: #55384a;
+  --blush: #f6c8d8;
+  --cream: #fff1d9;
+  --rose: #a65f82;
+  --success: #5c9b7c;
+  --warning: #c58b54;
+  --danger: #c66b7b;
+  --lavender: #ded6f5;
+  --mint: #d0ecdf;
+  --peach: #ffe1d1;
   color-scheme: light;
 }
 
-.dark {
-  --bg: #0e1322;
-  --surface: #161d30;
-  --surface-elevated: #1d2740;
-  --surface-muted: #242f4c;
-  --border: #2a3552;
-  --border-strong: #3e4c72;
-  --text: #f3eddc;
-  --text-muted: #b3b9c9;
-  --text-subtle: #828ca3;
-  --accent: #d4af5a;
-  --accent-hover: #e3c276;
-  --accent-soft: #2c2614;
-  --accent-foreground: #1a1405;
-  --blush: #322b16;
-  --cream: #1a2136;
-  --rose: #d4af5a;
-  --success: #5bbf8f;
-  --warning: #e5a858;
-  --danger: #ea6f86;
-  color-scheme: dark;
-}
-
 @layer base {
-  * {
-    border-color: var(--border);
-  }
+  *,
+  *::before,
+  *::after { border-color: var(--border); }
 
-  html,
-  body {
+  html, body {
+    min-height: 100%;
     background-color: var(--bg);
     color: var(--text);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -71,41 +44,40 @@
   }
 
   body {
-    /* Soft gold glow at the top, like light on a diary cover. */
-    background-image: radial-gradient(
-      120% 480px at 50% -120px,
-      var(--accent-soft) 0%,
-      transparent 70%
-    );
+    background-image:
+      radial-gradient(900px 360px at 8% -140px, rgba(246, 200, 216, 0.42), transparent 72%),
+      radial-gradient(760px 320px at 92% -170px, rgba(222, 214, 245, 0.38), transparent 72%);
     background-repeat: no-repeat;
   }
 
-  ::selection {
-    background: var(--blush);
-    color: var(--text);
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading), "Nunito", sans-serif;
+    letter-spacing: -0.025em;
   }
+
+  ::selection { background: var(--blush); color: var(--text); }
 
   :focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
+
+  button, input, textarea, select { font: inherit; }
 }
 
-/* Refined scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+@layer components {
+  .pastel-card {
+    @apply rounded-3xl border bg-white/90 shadow-soft;
+    border-color: var(--border);
+  }
+  .pastel-sticker {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+    background: var(--accent-soft);
+    color: var(--rose);
+  }
 }

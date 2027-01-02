@@ -32,7 +32,8 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        serif: ["var(--font-heading)", "Nunito", "sans-serif"],
+        heading: ["var(--font-heading)", "Nunito", "sans-serif"],
       },
       borderRadius: {
         xl: "1rem",
@@ -40,8 +41,8 @@ const config: Config = {
         "3xl": "1.5rem",
       },
       boxShadow: {
-        soft: "0 4px 20px -4px rgba(27, 34, 51, 0.07), 0 1px 3px 0 rgba(150, 105, 15, 0.06)",
-        card: "0 8px 30px -8px rgba(27, 34, 51, 0.10), 0 2px 6px -1px rgba(150, 105, 15, 0.08)",
+        soft: "0 6px 24px -8px rgba(145, 91, 119, 0.14), 0 2px 6px -2px rgba(145, 91, 119, 0.06)",
+        card: "0 12px 32px -12px rgba(145, 91, 119, 0.18), 0 3px 10px -4px rgba(145, 91, 119, 0.08)",
       },
     },
   },
