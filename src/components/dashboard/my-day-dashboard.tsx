@@ -44,6 +44,31 @@ const QUOTES = [
   "Make today a day your future self will thank you for."
 ];
 
+
+function RollingNumber({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(value);
+  const previous = useRef(value);
+  useEffect(() => {
+    const from = previous.current;
+    previous.current = value;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(value);
+      return;
+    }
+    const started = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / 420);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(Math.round(from + (value - from) * eased));
+      if (t < 1) frame = window.requestAnimationFrame(step);
+    };
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <span className="tabular-nums">{shown}{suffix}</span>;
+}
+
 const panelColors = ["pastel-panel-pink", "pastel-panel-lavender", "pastel-panel-mint", "pastel-panel-peach", "pastel-panel-butter"];
 const dayIndex = (date: string) => Math.max(0, Math.min(364, Math.floor((new Date(date + "T12:00:00+05:30").getTime() - new Date("2027-01-01T12:00:00+05:30").getTime()) / 86400000)));
 const dateKey = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
@@ -217,9 +242,9 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
 
       {card("Your 2027 so far", "🌷", <><div className="flex items-end justify-between gap-3"><div><p className="font-heading text-3xl font-extrabold">Day {dayOfYear} of 365</p><p className="text-sm text-text-muted">{yearPct}% of the year</p></div><div className="relative grid h-20 w-20 place-items-center rounded-full" style={{background:`conic-gradient(var(--accent) ${yearPct}%, #f4e5eb 0)`}}><div className="grid h-14 w-14 place-items-center rounded-full bg-white text-sm font-extrabold">{yearPct}%</div></div></div><div className="mt-4 h-3 overflow-hidden rounded-full bg-white/80"><div className="h-full rounded-full bg-rose transition-[width] duration-700" style={{width:`${yearPct}%`}}/></div><div className="mt-3 flex justify-between text-xs font-bold text-text-muted"><span>{365-dayOfYear} days still to come</span><span>{usedWell.size} days used well ⭐</span></div></>, "pastel-panel-butter")}
 
-      {card("What you have accomplished", "🏆", <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[{n:doneTasks.length,l:"Tasks done",e:"✅"},{n:proudCount,l:"Wins",e:"🏆"},{n:journalDays.size,l:"Journal days",e:"📓"},{n:todayLogs.length,l:"Habits kept today",e:"🌱"},{n:0,l:"Pages read",e:"📖"},{n:lifeScore,l:"Life score",e:"🌈",pct:true}].map((x,i)=><div key={x.l} className={cn("rounded-2xl bg-white/80 p-4",panelColors[i%panelColors.length])}><p className="font-heading text-3xl font-extrabold">{x.n}{x.pct?"%":""}</p><p className="mt-1 text-xs font-bold text-text-muted">{x.e} {x.l}</p></div>)}</div>, "pastel-panel-mint")}
+      {card("What you have accomplished", "🏆", <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[{n:doneTasks.length,l:"Tasks done",e:"✅"},{n:proudCount,l:"Wins",e:"🏆"},{n:journalDays.size,l:"Journal days",e:"📓"},{n:todayLogs.length,l:"Habits kept today",e:"🌱"},{n:0,l:"Pages read",e:"📖"},{n:lifeScore,l:"Life score",e:"🌈",pct:true}].map((x,i)=><div key={x.l} className={cn("rounded-2xl bg-white/80 p-4",panelColors[i%panelColors.length])}><p className="font-heading text-3xl font-extrabold"><RollingNumber value={x.n} suffix={x.pct?"%":""}/></p><p className="mt-1 text-xs font-bold text-text-muted">{x.e} {x.l}</p></div>)}</div>, "pastel-panel-mint")}
 
-      {card("What should I do today?", "🌈", <><div className="mb-3 flex items-center justify-between text-sm font-bold"><span>{todayDoneTasks} done · {openTasks.length} left</span><span>{todayTasks.length ? Math.round(todayDoneTasks/todayTasks.length*100) : 0}%</span></div><div className="mb-4 h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-mint transition-[width] duration-500" style={{width:`${todayTasks.length?todayDoneTasks/todayTasks.length*100:0}%`}}/></div><div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-text-muted">Ordered by priority — P1 first. Tap a badge to change it.</p><button onClick={()=>setQuickAddOpen(true)} className="rounded-full bg-rose px-3 py-2 text-xs font-extrabold text-white">+ Add</button></div>{sortedTasks.map(task=><div key={task.id} className="priority-row mb-2 flex items-center gap-3 rounded-2xl bg-white/90 p-3"><button aria-label={task.status==="completed"?"Mark task incomplete":"Complete task"} onClick={()=>void toggleTask(task)} className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border-2",task.status==="completed"?"border-mint bg-mint text-white":"border-pink-soft text-transparent")}>{task.status==="completed"?<Check className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-bold",task.status==="completed"&&"text-text-muted line-through")}>{task.title}</p><p className="text-[11px] text-text-muted">{task.category || task.context}</p></div><button onClick={()=>void changePriority(task)} className={cn("rounded-full px-3 py-1 text-[10px] font-extrabold",task.priority==="top"||task.priority==="high"?"bg-pink-soft text-rose":task.priority==="normal"?"bg-lavender text-text":"bg-cream text-text-muted")}>{task.priority==="top"?"P1 Must":task.priority==="high"?"P1 High":task.priority==="normal"?"P2":"P3 Later"}</button></div>)}{todayTasks.length===0&&<p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-text-muted">Today's plan is ready 🌈 Add your first task to begin.</p>}</>, "pastel-panel-pink")}
+      {card("What should I do today?", "🌈", <><div className="mb-3 flex items-center justify-between text-sm font-bold"><span><RollingNumber value={todayDoneTasks}/> done · <RollingNumber value={openTasks.length}/> left</span><span>{todayTasks.length ? Math.round(todayDoneTasks/todayTasks.length*100) : 0}%</span></div><div className="mb-4 h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-mint transition-[width] duration-500" style={{width:`${todayTasks.length?todayDoneTasks/todayTasks.length*100:0}%`}}/></div><div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-text-muted">Ordered by priority — P1 first. Tap a badge to change it.</p><button onClick={()=>setQuickAddOpen(true)} className="rounded-full bg-rose px-3 py-2 text-xs font-extrabold text-white">+ Add</button></div>{sortedTasks.map(task=><div key={task.id} className="priority-row mb-2 flex items-center gap-3 rounded-2xl bg-white/90 p-3"><button aria-label={task.status==="completed"?"Mark task incomplete":"Complete task"} onClick={()=>void toggleTask(task)} className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border-2",task.status==="completed"?"border-mint bg-mint text-white":"border-pink-soft text-transparent")}>{task.status==="completed"?<Check className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-bold",task.status==="completed"&&"text-text-muted line-through")}>{task.title}</p><p className="text-[11px] text-text-muted">{task.category || task.context}</p></div><button onClick={()=>void changePriority(task)} className={cn("rounded-full px-3 py-1 text-[10px] font-extrabold",task.priority==="top"||task.priority==="high"?"bg-pink-soft text-rose":task.priority==="normal"?"bg-lavender text-text":"bg-cream text-text-muted")}>{task.priority==="top"?"P1 Must":task.priority==="high"?"P1 High":task.priority==="normal"?"P2":"P3 Later"}</button></div>)}{todayTasks.length===0&&<p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-text-muted">Today's plan is ready 🌈 Add your first task to begin.</p>}</>, "pastel-panel-pink")}
 
       {card("Habits", "🌱", <div className="flex flex-wrap items-center gap-2"><span className="font-heading text-3xl font-extrabold">{todayLogs.length} / {habits.length}</span><span className="text-sm font-bold text-text-muted">done today</span><Link href="/habits" className="ml-auto rounded-full bg-white px-4 py-2 text-xs font-extrabold text-rose">Open tracker →</Link></div>, "pastel-panel-mint")}
 
