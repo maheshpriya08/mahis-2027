@@ -72,6 +72,7 @@ function RollingNumber({ value, suffix = "" }: { value: number; suffix?: string 
 const panelColors = ["pastel-panel-pink", "pastel-panel-lavender", "pastel-panel-mint", "pastel-panel-peach", "pastel-panel-butter"];
 const dayIndex = (date: string) => Math.max(0, Math.min(364, Math.floor((new Date(date + "T12:00:00+05:30").getTime() - new Date("2027-01-01T12:00:00+05:30").getTime()) / 86400000)));
 const dateKey = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+const completedDate = (timestamp: string) => dateKey(new Date(timestamp));
 
 export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuotes, initialTasks, initialEvents: _events, initialHabits, initialHabitLogs, initialGoals, initialCountdowns: _countdowns, initialReview: _review }: {
   profile: Profile; initialWidgets: DashboardWidget[]; initialQuotes: Quote[]; initialTasks: Task[]; initialEvents: CalendarEvent[]; initialHabits: Habit[]; initialHabitLogs: HabitLog[]; initialGoals: Goal[]; initialCountdowns: Countdown[]; initialReview: MonthlyReview | null;
@@ -118,13 +119,13 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
     return rank(a.priority) - rank(b.priority) || Number(a.status === "completed") - Number(b.status === "completed") || (a.created_at ?? "").localeCompare(b.created_at ?? "");
   }), [todayTasks]);
   const openTasks = todayTasks.filter(t => t.status !== "completed");
-  const doneTasks = tasks.filter(t => t.status === "completed" && (t.completed_at?.startsWith("2027-") || t.scheduled_date?.startsWith("2027-") || t.due_date?.startsWith("2027-")));
+  const doneTasks = tasks.filter(t => t.status === "completed" && ((t.completed_at ? completedDate(t.completed_at).startsWith("2027-") : false) || t.scheduled_date?.startsWith("2027-") || t.due_date?.startsWith("2027-")));
   const todayLogs = habitLogs.filter(l => l.log_date === today && l.completed);
   const journalDays = new Set(journal.filter(j => j.entry_date.startsWith("2027-")).map(j => j.entry_date));
   const proudEntries = journal.filter(j => j.entry_date.startsWith("2027-") && (j.title === "One Proud Line" || j.title.startsWith("Proud win")));
   const dayOfYear = today.startsWith("2027-") ? dayIndex(today) + 1 : today < "2027-01-01" ? 1 : 365;
   const usedWell = new Set<string>();
-  tasks.filter(t => t.status === "completed" && t.completed_at).forEach(t => usedWell.add(t.completed_at!.slice(0,10)));
+  tasks.filter(t => t.status === "completed" && t.completed_at).forEach(t => usedWell.add(completedDate(t.completed_at!)));
   habitLogs.filter(l => l.completed).forEach(l => usedWell.add(l.log_date));
   journal.forEach(j => usedWell.add(j.entry_date));
   const yearPct = Math.round(dayOfYear / 365 * 100);
@@ -132,7 +133,7 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
   const proudCount = proudEntries.length + doneTasks.length;
   const weekStart = new Date(new Date(today + "T12:00:00+05:30").getTime() - 6 * 86400000);
   const weekStartKey = dateKey(weekStart);
-  const weeklyTasks = tasks.filter(t => t.status === "completed" && t.completed_at && t.completed_at.slice(0,10) >= weekStartKey).length;
+  const weeklyTasks = tasks.filter(t => t.status === "completed" && t.completed_at && completedDate(t.completed_at) >= weekStartKey).length;
   const weeklyHabits = habitLogs.filter(l => l.completed && l.log_date >= weekStartKey && l.log_date <= today).length;
   const weeklyJournal = journal.filter(j => j.entry_date >= weekStartKey && j.entry_date <= today).length;
 
@@ -151,7 +152,7 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
   const lifeScore = Math.round(areas.reduce((sum, a) => sum + a.score, 0) / areas.length);
   const dayActivity = useMemo(() => {
     const map = new Map<string, number>();
-    tasks.forEach(t => { if (t.status === "completed" && t.completed_at) { const d=t.completed_at.slice(0,10); map.set(d,(map.get(d)||0)+1); } });
+    tasks.forEach(t => { if (t.status === "completed" && t.completed_at) { const d=completedDate(t.completed_at); map.set(d,(map.get(d)||0)+1); } });
     habitLogs.forEach(l => { if (l.completed) map.set(l.log_date,(map.get(l.log_date)||0)+1); });
     journal.forEach(j => map.set(j.entry_date,(map.get(j.entry_date)||0)+1));
     return map;
