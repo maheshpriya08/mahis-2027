@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/theme-provider";
 import { usePwa } from "@/components/providers/pwa-provider";
 import { createClient } from "@/lib/supabase/client";
-import { CORE_NAV_ITEMS, getWorkspaceHref } from "@/lib/navigation";
+import { CORE_NAV_ITEMS, getWorkspaceHref, getWorkspaceLabel, isSelectedWorkspace } from "@/lib/navigation";
 import type { Profile, Workspace } from "@/types/database";
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -155,7 +155,7 @@ export function AppShell({
   }, [onOpenSearch, router]);
 
   const visibleWorkspaces = useMemo(
-    () => workspaces.filter((w) => w.is_visible),
+    () => workspaces.filter((w) => w.is_visible && isSelectedWorkspace(w)),
     [workspaces]
   );
 
@@ -260,7 +260,7 @@ export function AppShell({
           ) : null}
           <nav className="space-y-0.5">
             {visibleWorkspaces.map((ws) =>
-              renderNavLink(getWorkspaceHref(ws), ws.name, ws.icon, isCompact)
+              renderNavLink(getWorkspaceHref(ws), getWorkspaceLabel(ws), ws.icon, isCompact)
             )}
           </nav>
         </div>
