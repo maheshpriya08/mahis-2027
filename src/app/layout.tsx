@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Nunito } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/providers/toast-provider";
@@ -8,17 +8,17 @@ import { PwaProvider } from "@/components/providers/pwa-provider";
 // The theme always named these fonts but never loaded them, so the app fell
 // back to system fonts. next/font self-hosts them at build time (no runtime
 // request to Google) and exposes them as the CSS variables the theme uses.
-const sans = Plus_Jakarta_Sans({
+const bodyFont = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const serif = Cormorant_Garamond({
+const headingFont = Nunito({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-serif",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-heading",
   display: "swap",
 });
 
@@ -56,7 +56,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${bodyFont.variable} ${headingFont.variable}`}>
       <body className="min-h-screen bg-bg font-sans text-text antialiased">
         <ThemeProvider>
           <ToastProvider>
