@@ -7,19 +7,18 @@ export interface NavItem {
   group: "planning" | "personal" | "creative" | "workspace";
 }
 
+// Only these core destinations appear in the primary navigation. Hidden routes
+// remain registered and their underlying records are not touched.
 export const CORE_NAV_ITEMS: NavItem[] = [
-  { label: "My Day", href: "/", iconName: "Sun", group: "planning" },
-  { label: "Calendar", href: "/calendar", iconName: "CalendarDays", group: "planning" },
+  { label: "Today", href: "/", iconName: "Sun", group: "planning" },
+  { label: "Daily Journal", href: "/journal", iconName: "BookText", group: "planning" },
+  { label: "Habit Tracker", href: "/habits", iconName: "Flame", group: "planning" },
   { label: "Daily Planning", href: "/daily", iconName: "CheckSquare", group: "planning" },
   { label: "Monthly Planning", href: "/monthly", iconName: "CalendarRange", group: "planning" },
-  { label: "Yearly 2027", href: "/yearly", iconName: "Target", group: "planning" },
-  { label: "Habit Tracker", href: "/habits", iconName: "Flame", group: "planning" },
   { label: "Daily Routines", href: "/routines", iconName: "Clock", group: "planning" },
   { label: "Countdowns", href: "/countdowns", iconName: "Hourglass", group: "planning" },
-  { label: "Daily Journal", href: "/journal", iconName: "BookText", group: "personal" },
   { label: "Motivational Quotes", href: "/quotes", iconName: "Quote", group: "personal" },
-  { label: "Vision Board", href: "/vision-board", iconName: "Image", group: "creative" },
-  { label: "Bucket List", href: "/bucket-list", iconName: "ListChecks", group: "creative" },
+  { label: "My Manifestations 2027", href: "/vision-board", iconName: "Image", group: "creative" },
 ];
 
 export const MODULE_ROUTE_MAP: Record<WorkspaceModuleType, string> = {
@@ -33,6 +32,26 @@ export const MODULE_ROUTE_MAP: Record<WorkspaceModuleType, string> = {
   self_development: "/self-development",
   custom: "/workspaces",
 };
+
+const SELECTED_WORKSPACE_MODULES = new Set<WorkspaceModuleType>([
+  "personal", "phd", "study", "finance", "content", "reading",
+]);
+
+export function isSelectedWorkspace(workspace: Workspace): boolean {
+  return SELECTED_WORKSPACE_MODULES.has(workspace.module_type);
+}
+
+export function getWorkspaceLabel(workspace: Workspace): string {
+  const labels: Partial<Record<WorkspaceModuleType, string>> = {
+    personal: "Personal",
+    phd: "PhD & Research",
+    study: "Study & Learning",
+    finance: "Finance",
+    content: "Content Creation",
+    reading: "Reading",
+  };
+  return labels[workspace.module_type] ?? workspace.name;
+}
 
 export function getWorkspaceHref(workspace: Workspace): string {
   if (workspace.module_type === "custom") {
