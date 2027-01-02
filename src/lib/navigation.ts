@@ -38,7 +38,7 @@ const SELECTED_WORKSPACE_MODULES = new Set<WorkspaceModuleType>([
 ]);
 
 export function isSelectedWorkspace(workspace: Workspace): boolean {
-  return SELECTED_WORKSPACE_MODULES.has(workspace.module_type);
+  return SELECTED_WORKSPACE_MODULES.has(workspace.module_type) || (workspace.module_type === "custom" && (workspace.slug === "my-apps" || workspace.name.trim().toLowerCase() === "my apps"));
 }
 
 export function getWorkspaceLabel(workspace: Workspace): string {
