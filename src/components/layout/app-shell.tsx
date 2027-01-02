@@ -155,7 +155,7 @@ export function AppShell({
   }, [onOpenSearch, router]);
 
   const visibleWorkspaces = useMemo(
-    () => workspaces.filter((w) => w.is_visible && isSelectedWorkspace(w)),
+    () => workspaces.filter((w) => isSelectedWorkspace(w)),
     [workspaces]
   );
 
