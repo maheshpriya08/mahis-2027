@@ -244,7 +244,7 @@ export function AppShell({
           ) : null}
           <nav className="space-y-0.5">
             {CORE_NAV_ITEMS.filter((i) => i.group === "planning").map((item) =>
-              renderNavLink(item.href, item.href === "/vision-board" ? "My Manifestations 2027" : item.label, item.iconName, isCompact)
+              renderNavLink(item.href, item.label, item.iconName, isCompact)
             )}
           </nav>
         </div>
@@ -274,7 +274,7 @@ export function AppShell({
           <nav className="space-y-0.5">
             {CORE_NAV_ITEMS.filter(
               (i) => i.group === "personal" || i.group === "creative"
-            ).map((item) => renderNavLink(item.href, item.label, item.iconName, isCompact))}
+            ).map((item) => renderNavLink(item.href, item.href === "/vision-board" ? "My Manifestations 2027" : item.label, item.iconName, isCompact))}
           </nav>
         </div>
       </div>
