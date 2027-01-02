@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Check, ChevronRight, Circle, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -67,11 +67,11 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
 
   useEffect(() => {
     let previous = -1;
-    try { previous = Number(window.sessionStorage.getItem("mahi-2027-last-quote") ?? -1); } catch {}
+    try { previous = Number(window.localStorage.getItem("mahi-2027-last-quote") ?? -1); } catch {}
     let next = Math.floor(Math.random() * QUOTES.length);
     if (QUOTES.length > 1 && next === previous) next = (next + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
     setQuoteIndex(next);
-    try { window.sessionStorage.setItem("mahi-2027-last-quote", String(next)); } catch {}
+    try { window.localStorage.setItem("mahi-2027-last-quote", String(next)); } catch {}
     setQuoteReady(true);
   }, []);
 
@@ -140,6 +140,17 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
     { title: "Ten proud moments", detail: "Collect ten proud moments", unlocked: proudCount >= 10, emoji: "🏆" },
   ];
   const unlocked = achievements.filter(a=>a.unlocked).length;
+  const [celebrate, setCelebrate] = useState(false);
+  const previousUnlocked = useRef(unlocked);
+  useEffect(() => {
+    if (unlocked > previousUnlocked.current) {
+      setCelebrate(true);
+      const timer = window.setTimeout(() => setCelebrate(false), 1500);
+      previousUnlocked.current = unlocked;
+      return () => window.clearTimeout(timer);
+    }
+    previousUnlocked.current = unlocked;
+  }, [unlocked]);
 
   const changePriority = async (task: Task) => {
     const cycle: Task["priority"][] = ["top", "high", "normal", "low"];
@@ -185,7 +196,7 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
     if (data) setJournal(current=>[data as JournalLine,...current.filter(j=>j.id!==optimistic.id)]);
     notify({title:"Your win is on the wall ⭐",type:"success"});
   };
-  const nextQuote = () => setQuoteIndex(i => { const next=(i+1+Math.floor(Math.random()*(QUOTES.length-1)))%QUOTES.length; try { window.sessionStorage.setItem("mahi-2027-last-quote",String(next)); } catch {} return next; });
+  const nextQuote = () => setQuoteIndex(i => { let next=i; while(next===i) next=Math.floor(Math.random()*QUOTES.length); try { window.localStorage.setItem("mahi-2027-last-quote",String(next)); } catch {} return next; });
 
   const card = (title: string, emoji: string, children: React.ReactNode, color = "pastel-panel-pink", action?: React.ReactNode) => (
     <section className={cn("pastel-card p-5 sm:p-6", color)}>
@@ -194,7 +205,8 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-8">
+    <div className="relative mx-auto max-w-5xl space-y-5 pb-8">
+      {celebrate && <div aria-live="polite" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">{["💗","✨","🌸","⭐","💜","🦋","🎉","🌷","🏆","💚","🌟","🎀"].map((item,i)=><span key={i} className="badge-confetti" style={{left:`${8+i*7.5}%`,animationDelay:`${i*35}ms`}}>{item}</span>)}</div>}
       <header className="px-1 pt-2">
         <p className="text-sm font-bold text-rose">{formatISTDate(today, "EEEE, d MMMM yyyy")} · Day {dayOfYear} of 365</p>
         <h1 className="mt-2 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">{getGreetingIST()}, <span className="text-rose">{profile.name}</span> 🌸</h1>
