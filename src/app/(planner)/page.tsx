@@ -45,7 +45,6 @@ export default async function MyDayPage() {
       .from("tasks")
       .select("*")
       .eq("user_id", userId)
-      .or(`scheduled_date.eq.${todayIST},due_date.eq.${todayIST}`)
       .order("created_at", { ascending: false }),
     supabase
       .from("calendar_events")

@@ -131,34 +131,41 @@ export function HabitsClient({
     if (!supabase) return;
 
     setSaving(true);
+    const payload = {
+      user_id: userId,
+      name: name.trim(),
+      category: category.trim() || "Wellness",
+      monthly_target: Math.max(1, Math.min(31, monthlyTarget)),
+    };
+    const previous = habits;
+    const tempId = `optimistic-${Date.now()}`;
+    const optimistic: Habit = {
+      id: editingHabit?.id ?? tempId,
+      ...payload,
+      color: editingHabit?.color ?? "#d98eae",
+      is_archived: false,
+      created_at: editingHabit?.created_at ?? new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    if (editingHabit) {
+      setHabits(current => current.map(h => h.id === editingHabit.id ? optimistic : h));
+    } else {
+      setHabits(current => [...current, optimistic]);
+    }
+    setModalOpen(false);
     try {
-      const payload = {
-        user_id: userId,
-        name: name.trim(),
-        category: category.trim() || "Wellness",
-        monthly_target: Math.max(1, Math.min(31, monthlyTarget)),
-      };
-
-      if (editingHabit) {
-        const { data, error } = await supabase
-          .from("habits")
-          .update(payload)
-          .eq("id", editingHabit.id)
-          .select("*")
-          .single();
-        if (error) throw error;
-        if (data) {
-          setHabits((prev) => prev.map((h) => (h.id === editingHabit.id ? (data as Habit) : h)));
-        }
-        notify({ title: "Habit updated", type: "success" });
-      } else {
-        const { data, error } = await supabase.from("habits").insert(payload).select("*").single();
-        if (error) throw error;
-        if (data) setHabits((prev) => [...prev, data as Habit]);
-        notify({ title: "Habit created", type: "success" });
-      }
-      setModalOpen(false);
+      const query = editingHabit
+        ? supabase.from("habits").update(payload).eq("id", editingHabit.id)
+        : supabase.from("habits").insert(payload);
+      const { data, error } = await query.select("*").single();
+      if (error) throw error;
+      if (data) setHabits(current => editingHabit
+        ? current.map(h => h.id === editingHabit.id ? data as Habit : h)
+        : current.map(h => h.id === tempId ? data as Habit : h));
+      notify({ title: editingHabit ? "Habit updated" : "Habit created", type: "success" });
     } catch (err) {
+      setHabits(previous);
+      setModalOpen(true);
       notify({
         title: "Could not save habit",
         description: err instanceof Error ? err.message : "Error",
@@ -169,32 +176,52 @@ export function HabitsClient({
     }
   };
 
+  // Archive instead of deleting: history and habit logs remain intact.
   const deleteHabit = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    const { error } = await supabase.from("habits").delete().eq("id", id);
-    if (!error) {
-      setHabits((prev) => prev.filter((h) => h.id !== id));
-      setLogs((prev) => prev.filter((l) => l.habit_id !== id));
-      notify({ title: "Habit deleted", type: "info" });
+    const previous = habits;
+    setHabits(current => current.filter(h => h.id !== id));
+    const { error } = await supabase.from("habits").update({ is_archived: true }).eq("id", id);
+    if (error) {
+      setHabits(previous);
+      notify({ title: "Could not archive habit", description: error.message, type: "error" });
+      return;
     }
+    notify({ title: "Habit archived; its history is preserved", type: "info" });
   };
 
   const toggleLog = async (habitId: string, dateStr: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    const existing = logs.find((l) => l.habit_id === habitId && l.log_date === dateStr);
-
+    const existing = logs.find(l => l.habit_id === habitId && l.log_date === dateStr);
     if (existing) {
-      const { error } = await supabase.from("habit_logs").delete().eq("id", existing.id);
-      if (!error) setLogs((prev) => prev.filter((l) => l.id !== existing.id));
-    } else {
-      const { data, error } = await supabase
-        .from("habit_logs")
-        .insert({ user_id: userId, habit_id: habitId, log_date: dateStr, completed: true })
-        .select("*")
-        .single();
-      if (!error && data) setLogs((prev) => [...prev, data as HabitLog]);
+      const nextCompleted = !existing.completed;
+      setLogs(current => current.map(l => l.id === existing.id ? { ...l, completed: nextCompleted } : l));
+      const { error } = await supabase.from("habit_logs").update({ completed: nextCompleted }).eq("id", existing.id);
+      if (error) {
+        setLogs(current => current.map(l => l.id === existing.id ? existing : l));
+        notify({ title: "Could not update habit", description: error.message, type: "error" });
+      }
+      return;
+    }
+
+    const tempId = `optimistic-${Date.now()}`;
+    const optimistic = {
+      id: tempId, user_id: userId, habit_id: habitId, log_date: dateStr,
+      completed: true, created_at: new Date().toISOString(),
+    } as HabitLog;
+    setLogs(current => [...current, optimistic]);
+    const { data, error } = await supabase
+      .from("habit_logs")
+      .insert({ user_id: userId, habit_id: habitId, log_date: dateStr, completed: true })
+      .select("*")
+      .single();
+    if (error) {
+      setLogs(current => current.filter(l => l.id !== tempId));
+      notify({ title: "Could not log habit", description: error.message, type: "error" });
+    } else if (data) {
+      setLogs(current => current.map(l => l.id === tempId ? data as HabitLog : l));
     }
   };
 
@@ -311,6 +338,8 @@ export function HabitsClient({
                       size="icon"
                       variant="ghost"
                       onClick={() => deleteHabit(habit.id)}
+                      title="Archive habit and preserve its history"
+                      aria-label={`Archive ${habit.name}; preserve its history`}
                       className="text-danger hover:bg-danger/10"
                     >
                       <Trash2 className="h-4 w-4" />
