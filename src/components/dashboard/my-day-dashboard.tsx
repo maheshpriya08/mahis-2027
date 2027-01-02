@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Check, ChevronRight, Circle, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -90,6 +90,8 @@ export function MyDayDashboard({ profile, initialTasks, initialHabits, initialHa
   const [winText, setWinText] = useState("");
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [quoteReady, setQuoteReady] = useState(false);
+  const taskRowRefs = useRef(new Map<string, HTMLDivElement>());
+  const previousTaskRects = useRef(new Map<string, DOMRect>());
 
   useEffect(() => {
     const supabase = createClient();
@@ -206,6 +208,8 @@ export function MyDayDashboard({ profile, initialTasks, initialHabits, initialHa
   }, [unlocked]);
 
   const changePriority = async (task: Task) => {
+    previousTaskRects.current.clear();
+    taskRowRefs.current.forEach((node, id) => previousTaskRects.current.set(id, node.getBoundingClientRect()));
     const cycle: Task["priority"][] = ["top", "high", "normal", "low"];
     const next = cycle[(cycle.indexOf(task.priority) + 1) % cycle.length];
     const previous = tasks;
@@ -250,6 +254,25 @@ export function MyDayDashboard({ profile, initialTasks, initialHabits, initialHa
     notify({title:"Your win is on the wall ⭐",type:"success"});
   };
   const nextQuote = () => setQuoteIndex(i => { let next=i; while(next===i) next=Math.floor(Math.random()*QUOTES.length); try { window.localStorage.setItem("mahi-2027-last-quote",String(next)); } catch {} return next; });
+  useLayoutEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      previousTaskRects.current.clear();
+      return;
+    }
+    taskRowRefs.current.forEach((node, id) => {
+      const before = previousTaskRects.current.get(id);
+      if (!before) return;
+      const after = node.getBoundingClientRect();
+      const dx = before.left - after.left;
+      const dy = before.top - after.top;
+      if (dx || dy) node.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
+        { duration: 320, easing: "cubic-bezier(.22,1,.36,1)" }
+      );
+    });
+    previousTaskRects.current.clear();
+  }, [sortedTasks]);
+
 
   const card = (title: string, emoji: string, children: React.ReactNode, color = "pastel-panel-pink", action?: React.ReactNode) => (
     <section className={cn("pastel-card p-5 sm:p-6", color)}>
@@ -272,7 +295,7 @@ export function MyDayDashboard({ profile, initialTasks, initialHabits, initialHa
 
       {card("What you have accomplished", "🏆", <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[{n:doneTasks.length,l:"Tasks done",e:"✅"},{n:proudCount,l:"Wins",e:"🏆"},{n:journalDays.size,l:"Journal days",e:"📓"},{n:todayLogs.length,l:"Habits kept today",e:"🌱"},{n:0,l:"Pages read",e:"📖"},{n:lifeScore,l:"Life score",e:"🌈",pct:true}].map((x,i)=><div key={x.l} className={cn("rounded-2xl bg-white/80 p-4",panelColors[i%panelColors.length])}><p className="font-heading text-3xl font-extrabold"><RollingNumber value={x.n} suffix={x.pct?"%":""}/></p><p className="mt-1 text-xs font-bold text-text-muted">{x.e} {x.l}</p></div>)}</div>, "pastel-panel-mint")}
 
-      {card("What should I do today?", "🌈", <><div className="mb-3 flex items-center justify-between text-sm font-bold"><span><RollingNumber value={todayDoneTasks}/> done · <RollingNumber value={openTasks.length}/> left</span><span>{todayTasks.length ? Math.round(todayDoneTasks/todayTasks.length*100) : 0}%</span></div><div className="mb-4 h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-mint transition-[width] duration-500" style={{width:`${todayTasks.length?todayDoneTasks/todayTasks.length*100:0}%`}}/></div><div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-text-muted">Ordered by priority — P1 first. Tap a badge to change it.</p><button onClick={()=>setQuickAddOpen(true)} className="rounded-full bg-rose px-3 py-2 text-xs font-extrabold text-white">+ Add</button></div>{sortedTasks.map(task=><div key={task.id} className="priority-row mb-2 flex items-center gap-3 rounded-2xl bg-white/90 p-3"><button aria-label={task.status==="completed"?"Mark task incomplete":"Complete task"} onClick={()=>void toggleTask(task)} className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border-2",task.status==="completed"?"border-mint bg-mint text-white":"border-pink-soft text-transparent")}>{task.status==="completed"?<Check className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-bold",task.status==="completed"&&"text-text-muted line-through")}>{task.title}</p><p className="text-[11px] text-text-muted">{task.category || task.context}</p></div><button onClick={()=>void changePriority(task)} className={cn("rounded-full px-3 py-1 text-[10px] font-extrabold",task.priority==="top"||task.priority==="high"?"bg-pink-soft text-rose":task.priority==="normal"?"bg-lavender text-text":"bg-cream text-text-muted")}>{task.priority==="top"?"P1 Must":task.priority==="high"?"P1 High":task.priority==="normal"?"P2":"P3 Later"}</button></div>)}{todayTasks.length===0&&<p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-text-muted">Today&apos;s plan is ready 🌈 Add your first task to begin.</p>}</>, "pastel-panel-pink")}
+      {card("What should I do today?", "🌈", <><div className="mb-3 flex items-center justify-between text-sm font-bold"><span><RollingNumber value={todayDoneTasks}/> done · <RollingNumber value={openTasks.length}/> left</span><span>{todayTasks.length ? Math.round(todayDoneTasks/todayTasks.length*100) : 0}%</span></div><div className="mb-4 h-3 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-mint transition-[width] duration-500" style={{width:`${todayTasks.length?todayDoneTasks/todayTasks.length*100:0}%`}}/></div><div className="mb-3 flex items-center justify-between gap-2"><p className="text-xs font-semibold text-text-muted">Ordered by priority — P1 first. Tap a badge to change it.</p><button onClick={()=>setQuickAddOpen(true)} className="rounded-full bg-rose px-3 py-2 text-xs font-extrabold text-white">+ Add</button></div>{sortedTasks.map(task=><div key={task.id} ref={node => { if (node) taskRowRefs.current.set(task.id, node); else taskRowRefs.current.delete(task.id); }} className="priority-row mb-2 flex items-center gap-3 rounded-2xl bg-white/90 p-3"><button aria-label={task.status==="completed"?"Mark task incomplete":"Complete task"} onClick={()=>void toggleTask(task)} className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border-2",task.status==="completed"?"border-mint bg-mint text-white":"border-pink-soft text-transparent")}>{task.status==="completed"?<Check className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-bold",task.status==="completed"&&"text-text-muted line-through")}>{task.title}</p><p className="text-[11px] text-text-muted">{task.category || task.context}</p></div><button onClick={()=>void changePriority(task)} className={cn("rounded-full px-3 py-1 text-[10px] font-extrabold",task.priority==="top"||task.priority==="high"?"bg-pink-soft text-rose":task.priority==="normal"?"bg-lavender text-text":"bg-cream text-text-muted")}>{task.priority==="top"?"P1 Must":task.priority==="high"?"P1 High":task.priority==="normal"?"P2":"P3 Later"}</button></div>)}{todayTasks.length===0&&<p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-text-muted">Today&apos;s plan is ready 🌈 Add your first task to begin.</p>}</>, "pastel-panel-pink")}
 
       {card("Habits", "🌱", <div className="flex flex-wrap items-center gap-2"><span className="font-heading text-3xl font-extrabold">{todayLogs.length} / {habits.length}</span><span className="text-sm font-bold text-text-muted">done today</span><Link href="/habits" className="ml-auto rounded-full bg-white px-4 py-2 text-xs font-extrabold text-rose">Open tracker →</Link></div>, "pastel-panel-mint")}
 
