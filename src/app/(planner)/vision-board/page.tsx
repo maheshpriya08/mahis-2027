@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireUserId } from "@/lib/auth/get-user-context";
 import { VisionBoardWorkspace } from "@/components/vision-board/vision-board-workspace";
-import { MANIFESTATION_BUCKET, type LegacyVisionItem, type ManifestationVersion } from "@/lib/vision-board";
-import type { VisionBoard, VisionItem } from "@/types/database";
+import type { LegacyVisionItem, ManifestationVersion } from "@/lib/vision-board";
+import type { VisionItem } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,6 @@ export default async function VisionBoardPage() {
     supabase.from("vision_board_versions").select("*").eq("user_id", userId).order("uploaded_at", { ascending: false }),
   ]);
 
-  const legacyBoards = (boardsResult.data || []) as VisionBoard[];
   const legacyItems = ((itemsResult.data || []) as VisionItem[]).map((item): LegacyVisionItem => ({
     id: item.id,
     title: item.title,

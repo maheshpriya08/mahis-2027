@@ -251,7 +251,7 @@ export function VisionBoardWorkspace({
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/65 px-3 py-1 text-xs font-semibold text-[#a65f82]">
-              <Sparkles className="h-3.5 w-3.5" /> Mahi's 2027 • Manifestation gallery
+              <Sparkles className="h-3.5 w-3.5" /> Mahi&apos;s 2027 • Manifestation gallery
             </span>
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-[#633c55] sm:text-4xl">
               My Manifestations 2027 <span aria-hidden="true">✨</span>
