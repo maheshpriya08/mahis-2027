@@ -338,6 +338,8 @@ export function HabitsClient({
                       size="icon"
                       variant="ghost"
                       onClick={() => deleteHabit(habit.id)}
+                      title="Archive habit and preserve its history"
+                      aria-label={`Archive ${habit.name}; preserve its history`}
                       className="text-danger hover:bg-danger/10"
                     >
                       <Trash2 className="h-4 w-4" />
