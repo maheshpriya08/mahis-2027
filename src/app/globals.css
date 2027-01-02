@@ -81,3 +81,44 @@
     color: var(--rose);
   }
 }
+
+
+/* Full planner surface treatment: warm paper, pastel panels and tactile details. */
+@layer components {
+  .pastel-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.65rem;
+    background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(255,249,248,.94));
+    box-shadow: 0 10px 28px rgba(132, 91, 115, .075), 0 1px 2px rgba(132, 91, 115, .04);
+  }
+  .pastel-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 1.35rem;
+    width: 3.25rem;
+    height: .48rem;
+    border-radius: 0 0 .4rem .4rem;
+    background: linear-gradient(90deg, #f4c6d8, #ded6f5, #d0ecdf);
+    opacity: .9;
+    pointer-events: none;
+  }
+  .pastel-panel-pink { background: linear-gradient(135deg, #fff0f5, #fff9fb); }
+  .pastel-panel-lavender { background: linear-gradient(135deg, #f1edff, #fbfaff); }
+  .pastel-panel-mint { background: linear-gradient(135deg, #eaf8f0, #fbfffc); }
+  .pastel-panel-peach { background: linear-gradient(135deg, #fff0e8, #fffaf6); }
+  .pastel-panel-butter { background: linear-gradient(135deg, #fff8dc, #fffdf4); }
+  .pastel-sticker {
+    box-shadow: 0 2px 5px rgba(132, 91, 115, .08);
+    transform: rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pastel-card, .pastel-sticker, [class*="rounded-"] {
+    transition: box-shadow .22s ease, transform .22s ease, background-color .22s ease;
+  }
+  .pastel-card:hover {
+    box-shadow: 0 14px 34px rgba(132, 91, 115, .11);
+  }
+}
