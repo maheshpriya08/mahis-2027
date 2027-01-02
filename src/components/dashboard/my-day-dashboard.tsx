@@ -94,8 +94,8 @@ export function MyDayDashboard({ profile, initialWidgets: _widgets, initialQuote
   useEffect(() => {
     let previous = -1;
     try { previous = Number(window.localStorage.getItem("mahi-2027-last-quote") ?? -1); } catch {}
-    let next = Math.floor(Math.random() * QUOTES.length);
-    if (QUOTES.length > 1 && next === previous) next = (next + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
+    let next = previous;
+    while (next === previous || next < 0 || next >= QUOTES.length) next = Math.floor(Math.random() * QUOTES.length);
     setQuoteIndex(next);
     try { window.localStorage.setItem("mahi-2027-last-quote", String(next)); } catch {}
     setQuoteReady(true);
